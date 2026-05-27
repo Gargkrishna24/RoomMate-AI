@@ -51,6 +51,7 @@ class UserResponse(BaseModel):
     budget_max: Optional[int]
     room_status: Optional[str]
     is_verified: bool
+    is_onboarded: bool = False
     preferences: Optional[PreferenceResponse]
 
     class Config:
@@ -65,6 +66,36 @@ class MatchResponse(BaseModel):
     status: str
     created_at: datetime
     matched_user: Optional[UserResponse] = None
+
+    class Config:
+        from_attributes = True
+
+class ConnectionCreate(BaseModel):
+    receiver_id: int
+
+class ConnectionResponse(BaseModel):
+    id: int
+    sender_id: int
+    receiver_id: int
+    status: str
+    created_at: datetime
+    sender: Optional[UserResponse] = None
+    receiver: Optional[UserResponse] = None
+
+    class Config:
+        from_attributes = True
+
+class MessageCreate(BaseModel):
+    receiver_id: int
+    message: str
+
+class MessageResponse(BaseModel):
+    id: int
+    sender_id: int
+    receiver_id: int
+    message: str
+    is_read: bool
+    created_at: datetime
 
     class Config:
         from_attributes = True

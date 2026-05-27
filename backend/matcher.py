@@ -7,6 +7,34 @@ class MatchResult(BaseModel):
     score: int = Field(description="Compatibility score from 0 to 100")
     explanation: str = Field(description="A friendly, concise explanation of why these users are a good or bad match, keeping it under 3 sentences.")
 
+def calculate_compatibility(user1, pref1, user2, pref2) -> MatchResult:
+    # Debug logs (requested)
+    try:
+        print(f"Calculating match between {getattr(user1, 'id', None)} and {getattr(user2, 'id', None)}")
+    except Exception:
+        print("Calculating match between <unknown users>")
+
+    # If preferences are missing, return a safe baseline.
+    if not pref1 or not pref2:
+        score = 50
+        print(f"Score: {score}")
+        return MatchResult(score=score, explanation="Complete profile for better matches")
+
+    # If budgets are missing, fall back to reasonable defaults.
+    for u in (user1, user2):
+        if getattr(u, "budget_min", None) is None:
+            setattr(u, "budget_min", 5000)
+        if getattr(u, "budget_max", None) is None:
+            setattr(u, "budget_max", 25000)
+
+    base_score = calculate_base_score(user1, pref1, user2, pref2)
+    score = int(max(0, min(100, base_score)))
+    print(f"Score: {score}")
+    return MatchResult(
+        score=score,
+        explanation="You both have similar preferences! A solid match based on our baseline algorithm."
+    )
+
 def calculate_base_score(u1, p1, u2, p2):
     # Base weighted scoring
     # Sleep time: 30%
@@ -33,6 +61,12 @@ def calculate_base_score(u1, p1, u2, p2):
     return sleep_score + clean_score + budget_score + food_score
 
 def get_ai_match(user1, pref1, user2, pref2) -> MatchResult:
+    # Null-safe baseline compatibility (also logs)
+    base = calculate_compatibility(user1, pref1, user2, pref2)
+    # If preferences missing for either user, skip LLM.
+    if not pref1 or not pref2:
+        return base
+
     base_score = calculate_base_score(user1, pref1, user2, pref2)
     
     groq_api_key = os.getenv("GROQ_API_KEY")

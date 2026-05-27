@@ -6,6 +6,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/me", response_model=schemas.UserResponse)
 def get_current_user_profile(current_user: models.User = Depends(auth.get_current_user)):
+    # auth.get_current_user eager-loads preferences so this returns full data
     return current_user
 
 @router.put("/me", response_model=schemas.UserResponse)
@@ -27,6 +28,8 @@ def update_user_profile(
             
     for key, value in update_data.items():
         setattr(current_user, key, value)
+        
+    current_user.is_onboarded = True
         
     db.commit()
     db.refresh(current_user)

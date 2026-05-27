@@ -1,26 +1,37 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
+from datetime import datetime
 import models, schemas, auth, database, matcher
 
 router = APIRouter(prefix="/matches", tags=["matches"])
 
 @router.get("/", response_model=List[schemas.MatchResponse])
 def get_matches(db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
-    matches = db.query(models.Match).filter(
-        (models.Match.user1_id == current_user.id) | (models.Match.user2_id == current_user.id)
-    ).all()
-    
-    response = []
-    for m in matches:
-        other_user_id = m.user2_id if m.user1_id == current_user.id else m.user1_id
-        other_user = db.query(models.User).filter(models.User.id == other_user_id).first()
-        
-        match_dict = m.__dict__.copy()
-        match_dict["matched_user"] = other_user
-        response.append(match_dict)
-        
-    return response
+    # IMPORTANT: compute matches against ALL other users (even score 0)
+    others = db.query(models.User).filter(models.User.id != current_user.id).all()
+    computed = []
+
+    for other in others:
+        # Null-safe compatibility + explanation (logs inside matcher)
+        result = matcher.calculate_compatibility(current_user, current_user.preferences, other, other.preferences)
+
+        computed.append(
+            {
+                # Use other user id as a stable id for frontend lists
+                "id": int(other.id),
+                "user1_id": int(current_user.id),
+                "user2_id": int(other.id),
+                "compatibility_score": int(result.score),
+                "explanation": result.explanation,
+                "status": "computed",
+                "created_at": datetime.utcnow(),
+                "matched_user": other,
+            }
+        )
+
+    computed.sort(key=lambda m: m["compatibility_score"], reverse=True)
+    return computed
 
 @router.post("/generate")
 def generate_matches(db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):

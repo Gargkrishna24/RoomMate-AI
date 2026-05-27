@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
@@ -18,6 +18,7 @@ class User(Base):
     budget_max = Column(Integer, default=25000)
     room_status = Column(String) # 'have_room' or 'looking'
     is_verified = Column(Boolean, default=False)
+    is_onboarded = Column(Boolean, default=False)
     
     preferences = relationship("Preference", back_populates="user", uselist=False)
 
@@ -43,4 +44,23 @@ class Match(Base):
     compatibility_score = Column(Integer) # 0-100
     explanation = Column(String)
     status = Column(String, default="pending") # 'pending', 'accepted', 'rejected'
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Connection(Base):
+    __tablename__ = "connections"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id"), index=True)
+    receiver_id = Column(Integer, ForeignKey("users.id"), index=True)
+    status = Column(String, default="pending")  # pending | connected | declined
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sender_id = Column(Integer, ForeignKey("users.id"), index=True)
+    receiver_id = Column(Integer, ForeignKey("users.id"), index=True)
+    message = Column(Text)
+    is_read = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)

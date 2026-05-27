@@ -4,13 +4,21 @@
   --color-primary: #1D9E75;
   --color-primary-hover: #157A5A;
   --color-primary-dark: #0F6E56;
+  --color-primary-light: #00D4AA;
+  --font-sans: "DM Sans", sans-serif;
+  --font-syne: "Syne", sans-serif;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 transition-colors duration-300;
+    @apply bg-white text-gray-900 transition-colors duration-300;
+    font-family: var(--font-sans);
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-syne);
   }
   
   .dark body {
@@ -19,7 +27,9 @@
 }
 
 .btn-primary {
-  @apply bg-primary text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-primary-dark transition duration-300 disabled:opacity-50;
+  @apply bg-primary text-white font-semibold py-2 px-4 rounded-lg shadow hover:bg-primary-hover transition duration-300 disabled:opacity-50;
+  position: relative;
+  overflow: hidden;
 }
 
 .input-field {
@@ -28,4 +38,53 @@
 
 .card {
   @apply bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden transition-all duration-300 hover:shadow-xl;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #1D9E75, #00D4AA);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes heroGradientShift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    filter: blur(0px);
+  }
+  50% {
+    transform: translate3d(2%, 1%, 0) scale(1.03);
+    filter: blur(0.5px);
+  }
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.hero-animated-bg {
+  background: radial-gradient(1200px 700px at 15% 15%, rgba(29, 158, 117, 0.12), transparent 60%),
+    radial-gradient(1000px 650px at 85% 25%, rgba(29, 158, 117, 0.10), transparent 55%),
+    linear-gradient(180deg, #f0faf5 0%, #ffffff 55%, #ffffff 100%);
+  animation: heroGradientShift 10s ease-in-out infinite;
+}
+
+span.ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  animation: ripple 600ms linear;
+  background-color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
 }

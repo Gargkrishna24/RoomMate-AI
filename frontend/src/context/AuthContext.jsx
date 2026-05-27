@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
         try {
           const res = await api.get('/users/me');
           setUser(res.data);
+          localStorage.setItem('me_cache', JSON.stringify(res.data));
         } catch (error) {
           console.error("Error fetching user:", error);
           localStorage.removeItem('token');
@@ -38,20 +39,35 @@ export const AuthProvider = ({ children }) => {
     
     const userRes = await api.get('/users/me');
     setUser(userRes.data);
+    localStorage.setItem('me_cache', JSON.stringify(userRes.data));
+    return userRes.data;
   };
 
-  const signup = async (name, email, password) => {
+  const signup = async (payload) => {
+    const { name, email, password, city, company, college } = payload;
     await api.post('/auth/signup', { name, email, password });
     await login(email, password);
+    // Backend signup only stores name/email/password; save extra fields after login.
+    const extra = {
+      ...(city ? { city } : {}),
+      ...(company ? { company } : {}),
+      ...(college ? { college } : {}),
+    };
+    if (Object.keys(extra).length) {
+      const res = await api.put('/users/me', extra);
+      setUser(res.data);
+      localStorage.setItem('me_cache', JSON.stringify(res.data));
+    }
   };
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('me_cache');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, login, signup, logout, loading }}>
+    <AuthContext.Provider value={{ user, setUser, login, signup, logout, loading, token: localStorage.getItem('token') }}>
       {children}
     </AuthContext.Provider>
   );
